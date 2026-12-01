@@ -1,4 +1,5 @@
 import type { Screen } from '../screens/types'
+import { dataSaverActive } from './effects'
 
 /**
  * Règles de mouvement partagées entre l'interface et les tests.
@@ -99,7 +100,7 @@ export function navigationDirection(
 }
 
 /** Vrai si le navigateur demande moins de mouvement. */
-function prefersReducedMotion(): boolean {
+export function reducedMotionPreferred(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
@@ -107,11 +108,13 @@ function prefersReducedMotion(): boolean {
 /** Vrai si le mode Économie de données coupe le mouvement. */
 function dataSaverEnabled(): boolean {
   if (typeof document === 'undefined') return false
-  if (document.documentElement.dataset.saver === 'on') return true
   const connection = (
     navigator as Navigator & { connection?: { saveData?: boolean } }
   ).connection
-  return connection?.saveData === true
+  return dataSaverActive(
+    document.documentElement.dataset.saver,
+    connection?.saveData === true,
+  )
 }
 
 /**
@@ -123,5 +126,5 @@ export function motionEnabled(): boolean {
   if (typeof document !== 'undefined') {
     if (document.documentElement.dataset.effects === 'light') return false
   }
-  return !prefersReducedMotion() && !dataSaverEnabled()
+  return !reducedMotionPreferred() && !dataSaverEnabled()
 }

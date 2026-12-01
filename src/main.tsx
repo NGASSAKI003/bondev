@@ -7,7 +7,9 @@ import { UpdateBanner } from './components/UpdateBanner'
 import { AuthProvider } from './lib/auth'
 import {
   applyEffects,
+  decideDataSaver,
   probeFrameMedian,
+  readDataSaverPreference,
   readEffectsPreference,
   writeEffectsPreference,
 } from './lib/effects'
@@ -29,14 +31,17 @@ function syncRuntimePreferences() {
   const root = document.documentElement
   root.dataset.activity = document.hidden ? 'hidden' : 'visible'
   try {
-    const saved = localStorage.getItem('bondev-data-saver')
+    const storage = localStorage
     const connection = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection
-    root.dataset.saver =
-      saved === 'on' || (saved !== 'off' && connection?.saveData === true)
-        ? 'on'
-        : 'off'
+    root.dataset.saver = decideDataSaver(
+      readEffectsPreference(storage),
+      readDataSaverPreference(storage),
+      connection?.saveData === true,
+    )
+      ? 'on'
+      : 'off'
   } catch {
     root.dataset.activity = document.hidden ? 'hidden' : 'visible'
   }

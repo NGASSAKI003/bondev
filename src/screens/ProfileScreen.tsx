@@ -22,6 +22,7 @@ import {
   unitFor,
 } from '../lib/badgeMeta'
 import { formatDateTime, formatLedgerDate } from '../lib/format'
+import { reducedMotionPreferred } from '../lib/motion'
 import {
   CHALLENGE_TARGET,
   levelFor,
@@ -323,6 +324,21 @@ export function Profile({
   const [displayNameSaved, setDisplayNameSaved] = useState(false)
   const userId = user?.id
   const hapticsActive = haptics && !dataSaver
+  const [reducedMotion, setReducedMotion] = useState(reducedMotionPreferred)
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return
+    }
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReducedMotion(query.matches)
+    update()
+    query.addEventListener?.('change', update)
+    return () => query.removeEventListener?.('change', update)
+  }, [])
 
   useEffect(() => {
     setDisplayNameDraft(profile?.display_name ?? '')
@@ -729,6 +745,13 @@ export function Profile({
                     : lang === 'en'
                       ? 'Halos, blur and animations stay on.'
                       : 'Halos, flou et animations restent actifs.'}
+                {effectsPreference === 'full' && reducedMotion && (
+                  <span className="effects-note">
+                    {lang === 'en'
+                      ? 'Your system asks for reduced motion: animations stay off.'
+                      : 'Ton système demande de réduire les animations : elles restent coupées.'}
+                  </span>
+                )}
               </small>
             </div>
             <div
@@ -760,18 +783,22 @@ export function Profile({
             <div>
               <b>{lang === 'en' ? 'Data saver' : 'Économie de données'}</b>
               <small>
-                {saveData
-                  ? dataSaver
+                {dataSaver
+                  ? effectsPreference === 'full'
                     ? lang === 'en'
-                      ? 'Turned on automatically by your phone. You can still turn it off here.'
-                      : 'Activée automatiquement par ton téléphone. Tu peux la couper ici.'
-                    : lang === 'en'
+                      ? 'On manually: it keeps animations off. Press Full again to turn it off.'
+                      : 'Activée manuellement : elle garde les animations coupées. Touche « Complets » pour la couper.'
+                    : saveData
+                      ? lang === 'en'
+                        ? 'Turned on automatically by your phone. You can still turn it off here.'
+                        : 'Activée automatiquement par ton téléphone. Tu peux la couper ici.'
+                      : lang === 'en'
+                        ? 'On: animations and blur are off, shadows are lighter.'
+                        : 'Activée : animations et flou coupés, ombres allégées.'
+                  : saveData
+                    ? lang === 'en'
                       ? 'Your phone requests data saving; it is currently off here.'
                       : 'Ton téléphone demande l’économie de données ; elle est coupée ici pour l’instant.'
-                  : dataSaver
-                    ? lang === 'en'
-                      ? 'On: animations and blur are off, shadows are lighter.'
-                      : 'Activée : animations et flou coupés, ombres allégées.'
                     : lang === 'en'
                       ? 'Turns off animations and blur, and lightens shadows.'
                       : 'Coupe les animations et le flou, et allège les ombres.'}

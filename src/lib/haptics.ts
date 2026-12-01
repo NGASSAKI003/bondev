@@ -1,3 +1,5 @@
+import { dataSaverActive } from './effects'
+
 const HAPTICS_KEY = 'bondev-haptics'
 
 let lastVibration = 0
@@ -28,11 +30,17 @@ function hapticsAllowed(): boolean {
   if (typeof navigator === 'undefined' || typeof document === 'undefined') {
     return false
   }
-  if (document.documentElement.dataset.saver === 'on') return false
   const connection = (
     navigator as Navigator & { connection?: { saveData?: boolean } }
   ).connection
-  if (connection?.saveData === true) return false
+  if (
+    dataSaverActive(
+      document.documentElement.dataset.saver,
+      connection?.saveData === true,
+    )
+  ) {
+    return false
+  }
   return readHapticsEnabled()
 }
 

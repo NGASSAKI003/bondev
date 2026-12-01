@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dataSaverActive,
+  decideDataSaver,
   decideEffects,
   median,
   normaliseEffectsPreference,
   percentile,
+  readDataSaverPreference,
   summariseFrames,
   type EffectsEnvironment,
 } from './effects'
@@ -110,6 +113,57 @@ describe('decideEffects — préférence manuelle', () => {
     expect(
       decideEffects(environment({ preference: 'auto', saveData: true })),
     ).toBe('light')
+  })
+})
+
+describe('decideDataSaver', () => {
+  it('respecte toujours un choix manuel mémorisé', () => {
+    expect(decideDataSaver('auto', 'on', false)).toBe(true)
+    expect(decideDataSaver('light', 'on', false)).toBe(true)
+    expect(decideDataSaver('full', 'off', true)).toBe(false)
+    expect(decideDataSaver('auto', 'off', true)).toBe(false)
+  })
+
+  it('ignore le signal automatique quand les effets complets sont choisis', () => {
+    expect(decideDataSaver('full', null, true)).toBe(false)
+  })
+
+  it('suit le navigateur sans choix mémorisé ni effets complets', () => {
+    expect(decideDataSaver('auto', null, true)).toBe(true)
+    expect(decideDataSaver('light', null, true)).toBe(true)
+    expect(decideDataSaver('auto', null, false)).toBe(false)
+  })
+})
+
+describe('dataSaverActive', () => {
+  it('suit l’attribut du document quand il est posé', () => {
+    expect(dataSaverActive('on', false)).toBe(true)
+    expect(dataSaverActive('off', true)).toBe(false)
+  })
+
+  it('retombe sur le signal du navigateur sans attribut', () => {
+    expect(dataSaverActive(undefined, true)).toBe(true)
+    expect(dataSaverActive(undefined, false)).toBe(false)
+  })
+})
+
+describe('readDataSaverPreference', () => {
+  it('ne garde que les deux valeurs connues', () => {
+    expect(readDataSaverPreference({ getItem: () => 'on' })).toBe('on')
+    expect(readDataSaverPreference({ getItem: () => 'off' })).toBe('off')
+    expect(readDataSaverPreference({ getItem: () => 'maybe' })).toBeNull()
+    expect(readDataSaverPreference({ getItem: () => null })).toBeNull()
+    expect(readDataSaverPreference(null)).toBeNull()
+  })
+
+  it('survit à un stockage qui lève', () => {
+    expect(
+      readDataSaverPreference({
+        getItem: () => {
+          throw new Error('bloqué')
+        },
+      }),
+    ).toBeNull()
   })
 })
 

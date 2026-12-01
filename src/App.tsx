@@ -52,7 +52,10 @@ import { ShareButton } from './components/ShareButton'
 import { buildHash, parseHash, type Route } from './lib/router'
 import {
   applyEffects,
+  decideDataSaver,
+  readDataSaverPreference,
   readEffectsPreference,
+  writeDataSaverPreference,
   writeEffectsPreference,
   type EffectsPreference,
 } from './lib/effects'
@@ -126,7 +129,6 @@ const Diagnostic = lazy(() =>
   })),
 )
 
-const DATA_SAVER_KEY = 'bondev-data-saver'
 const TUTORIAL_KEY_PREFIX = 'bondev-tutorial'
 const SEEN_KEY_PREFIX = 'bondev-progress-seen'
 
@@ -248,14 +250,12 @@ function navigatorSaveData(): boolean {
 }
 
 function defaultDataSaver(): boolean {
-  try {
-    const saved = localStorage.getItem(DATA_SAVER_KEY)
-    if (saved === 'on') return true
-    if (saved === 'off') return false
-  } catch {
-    // localStorage indisponible : on garde le choix du navigateur.
-  }
-  return navigatorSaveData()
+  const storage = typeof localStorage === 'undefined' ? null : localStorage
+  return decideDataSaver(
+    readEffectsPreference(storage),
+    readDataSaverPreference(storage),
+    navigatorSaveData(),
+  )
 }
 
 function tutorialKey(userId: string): string {
@@ -2802,11 +2802,17 @@ export default function App() {
 
   const changeEffectsPreference = useCallback((value: EffectsPreference) => {
     setEffectsPreference(value)
-    writeEffectsPreference(
-      value,
-      typeof localStorage === 'undefined' ? null : localStorage,
-    )
+    const storage =
+      typeof localStorage === 'undefined' ? null : localStorage
+    writeEffectsPreference(value, storage)
     applyEffects(value)
+    if (value === 'full') {
+      // « Effets complets » est un choix explicite : il doit aussi rendre
+      // les animations, même si l'Économie de données avait été activée
+      // automatiquement par le navigateur.
+      setDataSaver(false)
+      writeDataSaverPreference(false, storage)
+    }
   }, [])
 
   const userId = session?.user.id
@@ -3343,11 +3349,10 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.saver = dataSaver ? 'on' : 'off'
-    try {
-      localStorage.setItem(DATA_SAVER_KEY, dataSaver ? 'on' : 'off')
-    } catch {
-      // Le choix reste actif pour la session même si le stockage est bloqué.
-    }
+    writeDataSaverPreference(
+      dataSaver,
+      typeof localStorage === 'undefined' ? null : localStorage,
+    )
   }, [dataSaver])
 
   const dismissCelebration = useCallback((key: string) => {

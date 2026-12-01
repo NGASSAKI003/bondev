@@ -11,6 +11,7 @@ export type EffectsPreference = 'auto' | 'full' | 'light'
 export type EffectsMode = 'full' | 'light'
 
 const EFFECTS_STORAGE_KEY = 'bondev-effects'
+const DATA_SAVER_STORAGE_KEY = 'bondev-data-saver'
 
 /** Au-delà de cette durée médiane, l'appareil est considéré comme lent. */
 const SLOW_FRAME_MS = 24
@@ -69,6 +70,69 @@ export function writeEffectsPreference(
   } catch {
     /* Stockage privé ou saturé : la préférence reste celle de la session. */
   }
+}
+
+/** Lit le choix manuel d'Économie de données, ou null s'il n'est pas mémorisé. */
+export function readDataSaverPreference(
+  storage?: Pick<Storage, 'getItem'> | null,
+): 'on' | 'off' | null {
+  if (!storage) return null
+  try {
+    const value = storage.getItem(DATA_SAVER_STORAGE_KEY)
+    return value === 'on' || value === 'off' ? value : null
+  } catch {
+    return null
+  }
+}
+
+/** Écrit le choix d'Économie de données ; le stockage bloqué ne lève jamais. */
+export function writeDataSaverPreference(
+  enabled: boolean,
+  storage?: Pick<Storage, 'setItem'> | null,
+): void {
+  if (!storage) return
+  try {
+    storage.setItem(DATA_SAVER_STORAGE_KEY, enabled ? 'on' : 'off')
+  } catch {
+    /* Stockage privé ou saturé : le choix reste celui de la session. */
+  }
+}
+
+/**
+ * Décision d'Économie de données.
+ *
+ * 1. Un choix manuel mémorisé gagne toujours.
+ * 2. Sans choix mémorisé, le signal du navigateur s'applique — sauf quand
+ *    l'utilisateur a explicitement demandé les effets complets. Dans ce cas,
+ *    un réglage automatique du navigateur ne doit pas couper les animations
+ *    ni le flou que l'utilisateur vient de réactiver.
+ */
+export function decideDataSaver(
+  preference: EffectsPreference,
+  stored: 'on' | 'off' | null,
+  saveData: boolean,
+): boolean {
+  if (stored === 'on') return true
+  if (stored === 'off') return false
+  if (preference === 'full') return false
+  return saveData
+}
+
+/**
+ * Vrai si l'Économie de données s'applique réellement au document.
+ *
+ * L'attribut `data-saver` reflète la décision complète (choix manuel, mode
+ * complet, signal du navigateur). Quand il est présent, il fait donc foi :
+ * sinon `navigator.connection.saveData` continuerait de couper les animations
+ * JavaScript alors que « Effets complets » vient de les réactiver.
+ */
+export function dataSaverActive(
+  attribute: string | undefined,
+  saveData: boolean,
+): boolean {
+  if (attribute === 'on') return true
+  if (attribute === 'off') return false
+  return saveData
 }
 
 /**

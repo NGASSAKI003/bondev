@@ -5569,3 +5569,49 @@ html[data-theme] .effects-note{
   font-size:11px;
   line-height:1.45;
 }
+
+/* ======================================================================== */
+/* En-tête collant : surface pleine largeur, collée à la barre latérale.   */
+/* La barre s'étend du bord de la navigation au bord droit de la fenêtre ;  */
+/* le contenu reste dans la colonne de lecture.                             */
+/* ======================================================================== */
+
+@media(min-width:640px){
+  .shell .phone:not([data-nav="none"]){
+    --bd-rail:72px;
+  }
+
+  .shell .phone[data-nav="open"]{
+    --bd-rail:260px;
+  }
+
+  .shell .phone{
+    --bd-screen-max:1100px;
+    --bd-screen-pad:32px;
+  }
+
+  html[data-theme] .topbar{
+    /* Écart entre la colonne centrée et le bord de la fenêtre. */
+    --bd-header-bleed:max(
+      0px,
+      (100vw - var(--bd-rail,0px) - var(--bd-screen-max)) / 2
+    );
+    margin-left:calc(-1 * (var(--bd-screen-pad) + var(--bd-header-bleed)));
+    margin-right:calc(-1 * (var(--bd-screen-pad) + var(--bd-header-bleed)));
+    padding-left:var(--bd-screen-pad);
+    padding-right:var(--bd-screen-pad);
+  }
+
+  /* Le fond et la bordure couvrent toute la barre, sans dépasser. */
+  html[data-theme] .topbar::before{
+    left:0;
+    right:0;
+  }
+}
+
+@media(min-width:1025px){
+  .shell .phone{
+    --bd-screen-max:1180px;
+    --bd-screen-pad:40px;
+  }
+}
